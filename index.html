@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rent Receipt Generator</title>
+
+  <!-- Google Font & Material Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+  <!-- PDF Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <style>
+    /* --- Global Styles --- */
+    body {
+      font-family: 'Roboto Mono', monospace;
+      background-color: rgb(230, 179, 187);
+      color: #000;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      text-align: center;
+      padding: 1.5rem 1rem;
+      border-bottom: 2px solid #000;
+    }
+
+    main {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      animation: fadeIn 1s ease-in;
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      width: 100%;
+      max-width: 450px;
+      border: 2px solid #000;
+      padding: 1.5rem;
+      border-radius: 10px;
+      box-shadow: 2px 2px 0px #000;
+      transition: transform 0.3s ease;
+      background-color: white;
+    }
+
+    form:hover {
+      transform: scale(1.02);
+      background-color: whitesmoke;
+    }
+
+    label {
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    input, select, textarea {
+      padding: 0.5rem;
+      border: 1px solid #000;
+      border-radius: 5px;
+      font-family: inherit;
+      font-size: 1rem;
+      background-color: #fafafa;
+    }
+
+    textarea {
+      resize: none;
+      height: 60px;
+    }
+
+    button {
+      background-color: #000;
+      color: #fff;
+      border: none;
+      padding: 0.75rem;
+      border-radius: 5px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 1rem;
+      transition: background-color 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    button:hover {
+      background-color: #444;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1rem;
+      border-top: 2px solid #000;
+      margin-top: 2rem;
+      font-size: 0.9rem;
+    }
+
+    .receipt-preview {
+      margin-top: 2rem;
+      border: 1px dashed #000;
+      padding: 1rem;
+      width: 100%;
+      max-width: 450px;
+      text-align: left;
+      background-color: #f9f9f9;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 600px) {
+      form, .receipt-preview {
+        width: 90%;
+      }
+    }
+
+    /* --- Print Styles --- */
+    @media print {
+      body {
+        background: white;
+        color: black;
+      }
+
+      header, form, footer, button {
+        display: none;
+      }
+
+      .receipt-preview {
+        border: none;
+        background: white;
+        width: 100%;
+        box-shadow: none;
+      }
+
+      .receipt-preview h2 {
+        text-align: center;
+        border-bottom: 2px solid #000;
+        padding-bottom: 0.5rem;
+        margin-bottom: 1rem;
+      }
+
+      .receipt-preview p {
+        font-size: 1rem;
+        line-height: 1.5;
+      }
+    }
+  </style>
+
+</head>
+
+<body>
+  <header>
+    <h1><span class="material-icons">receipt_long</span> Rent Receipt Generator</h1>
+  </header>
+
+  <main>
+    <section>
+      <form id="receiptForm">
+        <label for="tenant">Tenant:</label>
+        <input type="text" id="tenant" name="tenant" maxlength="50" required placeholder="Tenant name">
+
+        <label for="landlord">Landlord:</label>
+        <input type="text" id="landlord" name="landlord" maxlength="50" required placeholder="Landlord name">
+
+        <label for="address">Address:</label>
+        <input type="text" id="address" name="address" maxlength="100" required placeholder="Property address">
+
+        <label for="amount">Amount (JMD):</label>
+        <input type="number" id="amount" name="amount" min="1000" max="1000000" required placeholder="50000">
+
+        <label for="paymentMethod">Payment Method:</label>
+        <select id="paymentMethod" name="paymentMethod" required>
+          <option value="">Select Method</option>
+          <option value="Cash">Cash</option>
+          <option value="Credit Card">Credit Card</option>
+          <option value="Bank Transfer">Bank Transfer</option>
+          <option value="Cheque">Cheque</option>
+        </select>
+
+        <label for="date">Date:</label>
+        <input type="date" id="date" name="date" required>
+
+        <label for="receiptNo">Receipt No:</label>
+        <input type="text" id="receiptNo" name="receiptNo" maxlength="10" required placeholder="e.g. RCPT00123">
+
+        <label for="notes">Notes:</label>
+        <textarea id="notes" name="notes" placeholder="e.g. Rent for October 2025"></textarea>
+
+        <label for="signature">Signature:</label>
+        <input type="text" id="signature" name="signature" maxlength="50" placeholder="Landlord or Tenant name">
+
+        <button type="button" onclick="generateReceipt(this)">
+          <span class="material-icons">description</span> Generate Receipt
+        </button>
+
+        <button type="button" onclick="printReceipt()">
+          <span class="material-icons">print</span> Print Receipt
+        </button>
+
+        <button type="button" onclick="downloadReceiptPDF()">
+          <span class="material-icons">download</span> Download PDF
+        </button>
+      </form>
+
+      <div class="receipt-preview" id="receiptPreview">
+        <h2>Receipt Preview</h2>
+        <p><strong>Tenant:</strong> _______________________</p>
+        <p><strong>Landlord:</strong> _____________________</p>
+        <p><strong>Address:</strong> ______________________</p>
+        <p><strong>Amount:</strong> _______________________</p>
+        <p><strong>Payment Method:</strong> _______________</p>
+        <p><strong>Date:</strong> _________________________</p>
+        <p><strong>Receipt No:</strong> ___________________</p>
+        <p><strong>Notes:</strong> ________________________</p>
+        <p><strong>Signature:</strong> ____________________</p>
+        <p><em>Thank you for your payment!</em></p>
+      </div>
+    </section>
+  </main>
+  <script>
+    // Show alert with button name
+    function showButtonName(btn) {
+      alert("Button clicked: " + btn.textContent.trim());
+    }
+
+    // Generate receipt preview
+    function generateReceipt(btn) {
+      alert("Button clicked: " + btn.textContent.trim());
+
+      const tenant = document.getElementById("tenant").value;
+      const landlord = document.getElementById("landlord").value;
+      const address = document.getElementById("address").value;
+      const amount = document.getElementById("amount").value;
+      const paymentMethod = document.getElementById("paymentMethod").value;
+      const date = document.getElementById("date").value;
+      const receiptNo = document.getElementById("receiptNo").value;
+      const notes = document.getElementById("notes").value;
+      const signature = document.getElementById("signature").value;
+
+      document.getElementById("receiptPreview").innerHTML = `
+        <h2>Rent Receipt</h2>
+        <p><strong>Tenant:</strong> ${tenant}</p>
+        <p><strong>Landlord:</strong> ${landlord}</p>
+        <p><strong>Address:</strong> ${address}</p>
+        <p><strong>Amount:</strong> $${amount}</p>
+        <p><strong>Payment Method:</strong> ${paymentMethod}</p>
+        <p><strong>Date:</strong> ${date}</p>
+        <p><strong>Receipt No:</strong> ${receiptNo}</p>
+        <p><strong>Notes:</strong> ${notes || "(None)"}</p>
+        <p><strong>Signature:</strong> ${signature || "(Not signed)"}</p>
+        <br><p><em>Thank you for your payment!</em></p>
+      `;
+    }
+
+    // Print only receipt
+    function printReceipt() {
+      const printContents = document.getElementById("receiptPreview").innerHTML;
+      const original = document.body.innerHTML;
+      document.body.innerHTML = printContents;
+      window.print();
+      document.body.innerHTML = original;
+      location.reload();
+    }
+
+    // Download receipt as PDF
+    function downloadReceiptPDF() {
+      const receipt = document.getElementById("receiptPreview");
+      const options = {
+        margin: 10,
+        filename: 'Rent_Receipt.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+      html2pdf().set(options).from(receipt).save();
+    }
+  </script>
+
+  <footer>
+    <p>&copy; Latanya Sweeney — Rent Receipt App @2025</p>
+  </footer>
+</body>
+</html>
